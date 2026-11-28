@@ -1,60 +1,55 @@
 # Glass Sampler
 
-A single-file Web Audio sampler (pads, felt piano, vocoder, spectral gate, granular, drums, modulation) with a 3D room visualizer that you can knead with your hands through MediaPipe Hands. Installable as a PWA.
+Web Audio サンプラー（パッド／ピアノ／ボコーダー／スペクトラルゲート／グラニュラー／ドラム／オートプレイ）と、
+音に反応する 3D ルームビジュアライザーを 1 ファイルにまとめた PWA です。
 
-## Hand tracking
+**v2: ハンドトラッキングで球体を「揉む」** — 従来の動き検出によるフィルター／リバーブ操作は廃止し、
+MediaPipe Hands による手指キャプチャに置き換えました。
 
-Press **HAND** under the visualizer to start the camera and hold a hand up. A virtual glass hand appears in front of the sphere.
+## ハンドトラッキング
 
-| Gesture | Visualizer | Default sound mapping |
+ビジュアライザー下の **✋ HAND** でカメラを起動し、カメラに手を翳します。
+
+| 操作 | ビジュアライザー | 音への既定マッピング |
 |---|---|---|
-| Push with fingertips / joints / palm | The surface dents and wobbles like jelly; the sphere never lets the hand pass through it | SQUEEZE -> Gate Focus, Gate Mix |
-| Pinch (thumb + index) and pull | Grabs the sphere and stretches it | PULL -> Reverb |
-| Stretch past the Tear limit | The sphere tears, particles burst and real grains fire | TEAR/SLICE -> Gate Boost |
-| Swipe fast through the sphere | Small fragments, short grain burst | TEAR/SLICE |
-| Squeeze from the sides | Width shrinks, height grows | WIDTH -> Gate Width, HEIGHT -> Filter, DEPTH -> Reverb |
-| Move the hand | Hand follows the camera image | HAND X -> Gate Freq, HAND Y -> Filter, SPEED -> Pitch Bend |
-| Move the hand toward the camera | The virtual hand moves toward the sphere | |
+| 指先・関節・手のひらで押す | 接触部分がへこむ（ジェリーの余韻つき） | SQUEEZE → Gate Focus / Gate Mix |
+| 親指と人差し指でつまんで引く | 球体をつかんで伸ばす | PULL → Reverb |
+| 引き伸ばして限界を超える（Tear 値） | 球体がちぎれて粒が飛び散り、同時に実グラニュラーが発音 | TEAR → Gate Boost、STRETCH → Gate Width |
+| 球体の中を素早く横切る（スライス） | 同上（小さな破片） | TEAR/SLICE |
+| 手を左右へ動かす | 仮想の手が追従 | HAND X → Gate Freq |
+| 手を上下へ動かす | 同上 | HAND Y → Filter |
+| 手の動きの速さ | – | SPEED → Pitch Bend |
+| 手をカメラへ近づける | 仮想の手が球体の位置まで入っていく（中間くらいで球体の中心付近） | – |
+| 押す／引く | 球体全体も手に押されて動き、離すとバネで戻る（Follow） | – |
+| 両手で挟む | 両側から同時に変形 | SQUEEZE に加算 |
 
-- Without a hand in view, visuals and sound are unchanged.
-- **Hand Kneading** card: Finger, Push, Pull, Jelly, Damping, Smooth, Glow, Depth, Follow, Tear, Delay (0 = auto) and Pos X / Pos Y / Pos Z (shift where the virtual hand appears relative to your real hand). Every row of the HAND -> SOUND table can use any source and any destination (all modulation destinations are available, amount -1 to +1).
-- Hand frames are buffered and interpolated, so motion stays smooth when inference time jitters. Camera / inference / buffer / audio latency is shown in the card and over the camera preview.
-- The pinch posture calms the sphere (it no longer runs away while you reach to grab it).
-- Settings are stored in localStorage (`gs_hand`) and are not part of presets.
+- 手が映っていない間は、ビジュアルも音も従来どおり（モジュレーション量は 0）。
+- **Hand Kneading** カード：Finger（指の太さ）/ Push / Pull / Jelly（バネの硬さ）/ Damping / Smooth（ジッター除去）/ Glow / Depth（奥行き感度）/ Follow（球体が手に追従する量）/ Tear（ちぎれる伸び量、大きいほどちぎれにくい）。
+  既定値は 1.0。`HAND → SOUND` の各行でソース（SQUEEZE, PULL, HAND X/Y, SPEED, OPEN⇄FIST）・行き先・量（−1〜+1）を変えられます。
+  行き先は既存の Gate 各値・Filter・Reverb・Dynamics に加え Pitch Bend / Vibrato / Tape Speed。
+- `FULL 高精度 / LITE 軽量` で MediaPipe のモデルを切り替え（重い端末は LITE）。
+- 設定は localStorage（`gs_hand`）に保存。既存プリセットには含まれません（互換性維持）。
 
-## Modulation
+## 動かし方
 
-S&H, LFO 1 and LFO 2 each have a **Power** switch (ON/OFF), a **Sync** switch (FREE or BPM-synced with note divisions from 4 bars to 1/32, triplets and dotted) and a destination. The BPM is the Drums BPM.
-Destinations include the gate parameters, Filter, Reverb, Dynamics, Vocoder, Synth Dry, Volume, Loudness, grain density / size / pitch random / scatter / wet, EQ low / mid / high, Pitch Bend, Vibrato and Tape Speed.
-
-## Other changes
-
-- Keyboard: 2 to 7 octaves, shift the range with the arrow buttons, glass keys.
-- Pads: WATER is replaced by SINE (near-pure sine tones, tuned by Tuning); new GLASS pad; GLITCH is the 17th pad and spans the full width; new STRINGS pad (bowed ensemble) next to the piano pads.
-- PEDAL NOISE (pad and piano pedal) is heavier and binaural (interaural delay / level difference, head-shadow filtering, HRTF for the piano pedal).
-- Defaults: Loud = 0, reverb time = 1.3 s.
-- UI: original dark theme with simple flat faders.
-- Tuning: OFF / SCALE / CHORD for grains, random pitches and hand pitch / tape control.
-- Audio: spectral gate runs with a 4096 buffer and the context uses `latencyHint: 'playback'` to avoid crackles while the camera is running.
-- UI is English only, with monochrome marks.
-
-## Run
-
-The camera and the service worker need **HTTPS or localhost** (`file://` does not work).
+カメラと Service Worker には **HTTPS または localhost** が必要です（`file://` では動きません）。
 
 ```sh
-python3 -m http.server 8000   # http://localhost:8000
+python3 -m http.server 8000   # → http://localhost:8000
 ```
 
-GitHub Pages: enable Pages for `main` / root and install it on your phone.
+GitHub Pages: リポジトリの Settings → Pages で `main` / `(root)` を公開すると、そのままスマホにインストールできます。
 
-## Files
+## ファイル
 
 ```
-index.html      the app (HTML / CSS / JS in one file)
-sw.js           offline service worker
-manifest.json   PWA manifest
+index.html      アプリ本体（HTML/CSS/JS 一体）
+sw.js           オフライン用 Service Worker
+manifest.json   PWA マニフェスト
 icon-192.png / icon-512.png
 ```
 
-External libraries (CDN): three.js r128, @mediapipe/hands 0.4.1675469240, Google Fonts. They are cached by the service worker after the first load. No license is set yet; add the one you prefer.
+外部ライブラリ（CDN）: three.js r128、@mediapipe/hands 0.4.1675469240、Google Fonts。
+初回のみ通信し、以降は Service Worker がキャッシュします。
+
+ライセンスは未設定です。公開時にお好みのものを追加してください。
